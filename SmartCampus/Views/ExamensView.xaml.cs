@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Globalization;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,8 +14,8 @@ namespace SmartCampus.Views
 {
     public partial class ExamensView : UserControl
     {
-        private readonly ObservableCollection<Examen> examens
-            = new ObservableCollection<Examen>();
+        private readonly ObservableCollection<Examen> examens =
+            new ObservableCollection<Examen>();
 
         private readonly ObservableCollection<Matiere> matieres;
 
@@ -33,7 +34,8 @@ namespace SmartCampus.Views
         {
         }
 
-        public ExamensView(ObservableCollection<Matiere> matieres)
+        public ExamensView(
+            ObservableCollection<Matiere> matieres)
         {
             InitializeComponent();
 
@@ -90,7 +92,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // AJOUTER
+        // AJOUTER UN EXAMEN
 
         private void Ajouter_Click(
             object sender, RoutedEventArgs e)
@@ -118,7 +120,8 @@ namespace SmartCampus.Views
 
                 ActualiserStatistiques();
 
-                MessageBox.Show("Examen ajouté avec succès !");
+                MessageBox.Show(
+                    "Examen ajouté avec succès !");
             }
             catch (SqlException)
             {
@@ -127,7 +130,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // MODIFIER
+        // MODIFIER UN EXAMEN
 
         private void Modifier_Click(
             object sender, RoutedEventArgs e)
@@ -157,7 +160,8 @@ namespace SmartCampus.Views
 
                     ActualiserStatistiques();
 
-                    MessageBox.Show("Examen modifié avec succès !");
+                    MessageBox.Show(
+                        "Examen modifié avec succès !");
                 }
                 else
                 {
@@ -172,7 +176,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // SUPPRIMER
+        // SUPPRIMER UN EXAMEN
 
         private void Supprimer_Click(
             object sender, RoutedEventArgs e)
@@ -202,7 +206,8 @@ namespace SmartCampus.Views
 
                     ActualiserStatistiques();
 
-                    MessageBox.Show("Examen supprimé avec succès !");
+                    MessageBox.Show(
+                        "Examen supprimé avec succès !");
                 }
                 else
                 {
@@ -216,7 +221,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // SELECTIONNER
+        // SELECTIONNER UN EXAMEN
 
         private void Examen_SelectionChanged(
             object sender, SelectionChangedEventArgs e)
@@ -227,7 +232,8 @@ namespace SmartCampus.Views
 
                 cmbType.SelectedItem = examen.Type;
 
-                dpDateExamen.SelectedDate = examen.DateExamen;
+                dpDateExamen.SelectedDate =
+                    examen.DateExamen;
 
                 txtSalle.Text = examen.Salle;
 
@@ -236,7 +242,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // VIDER
+        // VIDER LE FORMULAIRE
 
         private void Vider_Click(
             object sender, RoutedEventArgs e)
@@ -276,7 +282,9 @@ namespace SmartCampus.Views
 
             if (txtSalle.Text.Trim().Length > 50)
             {
-                MessageBox.Show("Le nom de la salle est trop long.");
+                MessageBox.Show(
+                    "Le nom de la salle est trop long.");
+
                 return null;
             }
 
@@ -284,7 +292,8 @@ namespace SmartCampus.Views
 
             if (!string.IsNullOrWhiteSpace(txtNote.Text))
             {
-                string texte = txtNote.Text.Trim().Replace(',', '.');
+                string texte = txtNote.Text.Trim()
+                    .Replace(',', '.');
 
                 if (!decimal.TryParse(
                     texte,
@@ -334,33 +343,56 @@ namespace SmartCampus.Views
             };
         }
 
-        // CALCUL DE LA MOYENNE
+        // CALCUL DES MOYENNES PAR MATIERE
 
-        public decimal? CalculerMoyenne()
+        public List<MoyenneMatiere> CalculerMoyennesParMatiere()
         {
-            decimal sommePonderee = 0;
-
-            decimal sommeCoefficients = 0;
+            var moyennes = new List<MoyenneMatiere>();
 
             foreach (Matiere matiere in matieres)
             {
-                var notes = examens
-                    .Where(e =>
-                        e.MatiereId == matiere.Id &&
-                        e.Note.HasValue)
-                    .Select(e => e.Note.GetValueOrDefault())
-                    .ToList();
+                decimal? moyenne = examens
 
-                if (notes.Count == 0)
+                    .Where(e => e.MatiereId == matiere.Id)
+
+                    .Average(e => e.Note);
+
+                // Ignorer les matières sans notes
+
+                if (!moyenne.HasValue)
                     continue;
 
-                decimal moyenneMatiere = notes.Average();
+                moyennes.Add(new MoyenneMatiere
+                {
+                    Matiere = matiere.Nom,
 
-                sommePonderee +=
-                    moyenneMatiere * matiere.Coefficient;
+                    Coefficient = matiere.Coefficient,
 
-                sommeCoefficients += matiere.Coefficient;
+                    Moyenne = moyenne.Value,
+
+                    Texte = moyenne.Value.ToString(
+                        "F2", PlanningService.Francais)
+                        + " / 20"
+                });
             }
+
+            return moyennes;
+        }
+
+        // CALCUL DE LA MOYENNE GENERALE PONDEREE
+
+        public decimal? CalculerMoyenne()
+        {
+            var moyennes = CalculerMoyennesParMatiere();
+
+            if (moyennes.Count == 0)
+                return null;
+
+            decimal sommePonderee =
+                moyennes.Sum(m => m.Moyenne * m.Coefficient);
+
+            decimal sommeCoefficients =
+                moyennes.Sum(m => m.Coefficient);
 
             if (sommeCoefficients == 0)
                 return null;

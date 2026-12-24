@@ -38,7 +38,10 @@ namespace SmartCampus.Views
             {
                 "Toutes",
                 "Non lues",
-                "Urgentes"
+                "Urgentes",
+                "Tâches",
+                "Examens",
+                "Cours"
             };
 
             cmbFiltre.SelectedIndex = 0;
@@ -63,7 +66,10 @@ namespace SmartCampus.Views
                     filtre == "Toutes" ||
                     (filtre == "Non lues" && !n.EstLue) ||
                     (filtre == "Urgentes" &&
-                        n.Niveau == NiveauNotification.Urgent))
+                        n.Niveau == NiveauNotification.Urgent) ||
+                    (filtre == "Tâches" && n.Page == "Taches") ||
+                    (filtre == "Examens" && n.Page == "Examens") ||
+                    (filtre == "Cours" && n.Page == "Emploi"))
                 .ToList();
 
             lstNotifications.ItemsSource = visibles;

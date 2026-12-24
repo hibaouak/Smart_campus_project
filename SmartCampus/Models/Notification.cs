@@ -27,7 +27,7 @@ namespace SmartCampus.Models
 
         public DateTime Date { get; set; }
 
-        // Page à ouvrir : "Taches", "Examens" ou "Emploi"
+        // Page à ouvrir : "Taches", "Examens", "Emploi" ou "Profil"
 
         public string Page { get; set; } = "";
 

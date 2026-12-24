@@ -4,6 +4,7 @@ using System.Net.Mail;
 using System.Windows;
 using System.Windows.Controls;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -11,16 +12,25 @@ namespace SmartCampus.Views
     {
         private readonly Etudiant etudiant;
 
+        private readonly ProfilService service;
+
+        // Prévient MainWindow que le profil a changé
+
+        public event Action? ProfilModifie;
+
         public ProfilView()
-            : this(new Etudiant())
+            : this(new Etudiant(), new ProfilService())
         {
         }
 
-        public ProfilView(Etudiant etudiant)
+        public ProfilView(
+            Etudiant etudiant, ProfilService service)
         {
             InitializeComponent();
 
             this.etudiant = etudiant;
+
+            this.service = service;
 
             cmbNiveau.ItemsSource = new string[]
             {
@@ -76,11 +86,18 @@ namespace SmartCampus.Views
 
             etudiant.Telephone = txtTelephone.Text.Trim();
 
+            bool enregistre = service.Enregistrer(etudiant);
+
             RemplirFormulaire();
 
             ActualiserCarte();
 
-            MessageBox.Show("Profil enregistré avec succès !");
+            ProfilModifie?.Invoke();
+
+            MessageBox.Show(enregistre
+                ? "Profil enregistré avec succès !"
+                : "Le profil est à jour, mais il n'a pas pu être" +
+                  " sauvegardé sur cet ordinateur.");
         }
 
         // ANNULER LES MODIFICATIONS
@@ -122,6 +139,19 @@ namespace SmartCampus.Views
                 " • ",
                 new[] { etudiant.Filiere, etudiant.Niveau }
                     .Where(texte => texte != ""));
+
+            barCompletion.Value = etudiant.TauxCompletion;
+
+            txtCompletion.Text =
+                "Profil complété à " +
+                etudiant.TauxCompletion + " %";
+
+            var manquants = etudiant.ChampsManquants;
+
+            txtManquants.Text = manquants.Count == 0
+                ? "Toutes les informations sont remplies."
+                : "À ajouter : " +
+                  string.Join(", ", manquants) + ".";
         }
 
         private static string CalculerInitiales(string nom)
