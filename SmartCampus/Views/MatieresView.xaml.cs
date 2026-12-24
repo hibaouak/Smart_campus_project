@@ -1,10 +1,11 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using Microsoft.Data.SqlClient;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -13,19 +14,50 @@ namespace SmartCampus.Views
         private readonly ObservableCollection<Matiere> matieres
             = new ObservableCollection<Matiere>();
 
-        private int prochainId = 1;
+        private ListCollectionView? vue;
+
+        public ObservableCollection<Matiere> Matieres => matieres;
 
         public int NombreMatieres => matieres.Count;
-        public ObservableCollection<Matiere> Matieres => matieres;
 
         public MatieresView()
         {
             InitializeComponent();
 
-            dgMatieres.ItemsSource = matieres;
+            vue = new ListCollectionView(matieres);
+
+            dgMatieres.ItemsSource = vue;
+
+            if (SessionService.UtilisateurConnecte != null)
+            {
+                ChargerMatieres();
+            }
         }
 
-        // AJOUTER UNE MATIERE
+        // CHARGER LES MATIERES DEPUIS SQL SERVER
+
+        private void ChargerMatieres()
+        {
+            try
+            {
+                var liste = MatiereService.Lister();
+
+                matieres.Clear();
+
+                foreach (Matiere matiere in liste)
+                {
+                    matieres.Add(matiere);
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Impossible de charger les matières.");
+            }
+        }
+
+        // AJOUTER
+
         private void Ajouter_Click(object sender, RoutedEventArgs e)
         {
             if (!ValiderChamps())
@@ -33,27 +65,35 @@ namespace SmartCampus.Views
 
             Matiere matiere = new Matiere
             {
-                Id = prochainId++,
                 Nom = txtNom.Text.Trim(),
                 Professeur = txtProfesseur.Text.Trim(),
                 Coefficient = int.Parse(txtCoefficient.Text)
             };
 
-            matieres.Add(matiere);
+            try
+            {
+                matiere.Id = MatiereService.Ajouter(matiere);
 
-            txtRecherche.Clear();
+                matieres.Add(matiere);
 
-            ViderChamps();
+                txtRecherche.Clear();
 
-            MessageBox.Show("Matière ajoutée avec succès !");
+                ViderChamps();
+
+                MessageBox.Show("Matière ajoutée avec succès !");
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de l'ajout de la matière.");
+            }
         }
 
-        // MODIFIER UNE MATIERE
+        // MODIFIER
+
         private void Modifier_Click(object sender, RoutedEventArgs e)
         {
-            Matiere? selection = dgMatieres.SelectedItem as Matiere;
-
-            if (selection == null)
+            if (dgMatieres.SelectedItem is not Matiere selection)
             {
                 MessageBox.Show("Sélectionnez une matière.");
                 return;
@@ -62,9 +102,7 @@ namespace SmartCampus.Views
             if (!ValiderChamps())
                 return;
 
-            int index = matieres.IndexOf(selection);
-
-            matieres[index] = new Matiere
+            Matiere nouvelleMatiere = new Matiere
             {
                 Id = selection.Id,
                 Nom = txtNom.Text.Trim(),
@@ -72,19 +110,37 @@ namespace SmartCampus.Views
                 Coefficient = int.Parse(txtCoefficient.Text)
             };
 
-            txtRecherche.Clear();
+            try
+            {
+                if (MatiereService.Modifier(nouvelleMatiere))
+                {
+                    int index = matieres.IndexOf(selection);
 
-            ViderChamps();
+                    matieres[index] = nouvelleMatiere;
 
-            MessageBox.Show("Matière modifiée avec succès !");
+                    txtRecherche.Clear();
+
+                    ViderChamps();
+
+                    MessageBox.Show("Matière modifiée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Matière introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la modification.");
+            }
         }
 
-        // SUPPRIMER UNE MATIERE
+        // SUPPRIMER
+
         private void Supprimer_Click(object sender, RoutedEventArgs e)
         {
-            Matiere? selection = dgMatieres.SelectedItem as Matiere;
-
-            if (selection == null)
+            if (dgMatieres.SelectedItem is not Matiere selection)
             {
                 MessageBox.Show("Sélectionnez une matière.");
                 return;
@@ -96,17 +152,39 @@ namespace SmartCampus.Views
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
-            if (resultat == MessageBoxResult.Yes)
+            if (resultat != MessageBoxResult.Yes)
+                return;
+
+            try
             {
-                matieres.Remove(selection);
+                if (MatiereService.Supprimer(selection.Id))
+                {
+                    matieres.Remove(selection);
 
-                ViderChamps();
+                    ViderChamps();
 
-                MessageBox.Show("Matière supprimée avec succès !");
+                    MessageBox.Show("Matière supprimée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Matière introuvable.");
+                }
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                MessageBox.Show(
+                    "Impossible de supprimer cette matière : " +
+                    "elle est associée à des séances, tâches ou examens.");
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la suppression.");
             }
         }
 
-        // SELECTIONNER UNE MATIERE
+        // SELECTIONNER
+
         private void Matiere_SelectionChanged(
             object sender, SelectionChangedEventArgs e)
         {
@@ -121,18 +199,15 @@ namespace SmartCampus.Views
             }
         }
 
-        // RECHERCHER UNE MATIERE
+        // RECHERCHER
+
         private void Recherche_TextChanged(
             object sender, TextChangedEventArgs e)
         {
-            if (dgMatieres == null ||
-                dgMatieres.ItemsSource == null)
+            if (vue == null)
                 return;
 
             string recherche = txtRecherche.Text.Trim();
-
-            var vue = CollectionViewSource.GetDefaultView(
-                dgMatieres.ItemsSource);
 
             vue.Filter = element =>
             {
@@ -151,8 +226,10 @@ namespace SmartCampus.Views
             };
         }
 
-        // VIDER LES CHAMPS
-        private void Vider_Click(object sender, RoutedEventArgs e)
+        // VIDER
+
+        private void Vider_Click(
+            object sender, RoutedEventArgs e)
         {
             ViderChamps();
         }
@@ -170,7 +247,8 @@ namespace SmartCampus.Views
             txtNom.Focus();
         }
 
-        // VALIDATION DU FORMULAIRE
+        // VALIDATION
+
         private bool ValiderChamps()
         {
             if (string.IsNullOrWhiteSpace(txtNom.Text) ||
@@ -178,6 +256,14 @@ namespace SmartCampus.Views
                 string.IsNullOrWhiteSpace(txtCoefficient.Text))
             {
                 MessageBox.Show("Veuillez remplir tous les champs.");
+
+                return false;
+            }
+
+            if (txtNom.Text.Trim().Length > 150 ||
+                txtProfesseur.Text.Trim().Length > 100)
+            {
+                MessageBox.Show("Les informations sont trop longues.");
 
                 return false;
             }

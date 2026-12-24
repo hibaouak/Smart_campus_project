@@ -4,8 +4,8 @@
         Title="SmartCampus"
         Height="680"
         Width="1100"
-        MinHeight="680"
-        MinWidth="1000"
+        MinHeight="600"
+        MinWidth="900"
         WindowStartupLocation="CenterScreen"
         Background="#F5F3EB"
         FontFamily="Segoe UI">
@@ -63,50 +63,6 @@
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-        <!-- Ligne des listes du tableau de bord -->
-
-        <DataTemplate x:Key="LigneTemplate">
-
-            <DockPanel Margin="0,0,0,12">
-
-                <TextBlock x:Name="Echeance"
-                           DockPanel.Dock="Right"
-                           Text="{Binding Echeance}"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Foreground="#606C38"
-                           Margin="10,0,0,0"/>
-
-                <StackPanel>
-
-                    <TextBlock Text="{Binding Titre}"
-                               FontSize="14"
-                               FontWeight="SemiBold"
-                               Foreground="#333B29"
-                               TextTrimming="CharacterEllipsis"/>
-
-                    <TextBlock Text="{Binding Detail}"
-                               FontSize="13"
-                               Foreground="#777D69"
-                               TextTrimming="CharacterEllipsis"/>
-
-                </StackPanel>
-
-            </DockPanel>
-
-            <DataTemplate.Triggers>
-
-                <DataTrigger Binding="{Binding EstUrgent}"
-                             Value="True">
-                    <Setter TargetName="Echeance"
-                            Property="Foreground"
-                            Value="#800020"/>
-                </DataTrigger>
-
-            </DataTemplate.Triggers>
-
-        </DataTemplate>
-
     </Window.Resources>
 
     <Grid>
@@ -150,7 +106,7 @@
                         Margin="12,15,12,20"
                         Click="Deconnexion_Click"/>
 
-                <StackPanel x:Name="MenuPanel">
+                <StackPanel>
 
                     <Button x:Name="btnDashboard"
                             Content="Tableau de bord"
@@ -179,38 +135,10 @@
                             Style="{StaticResource MenuButton}"
                             Click="Navigation_Click"/>
 
-                    <Button Tag="Notifications"
+                    <Button Content="Notifications"
+                            Tag="Notifications"
                             Style="{StaticResource MenuButton}"
-                            Click="Navigation_Click">
-
-                        <StackPanel Orientation="Horizontal">
-
-                            <TextBlock Text="Notifications"
-                                       VerticalAlignment="Center"/>
-
-                            <!-- Nombre de notifications non lues -->
-
-                            <Border x:Name="badgeNotifications"
-                                    Background="White"
-                                    CornerRadius="9"
-                                    MinWidth="18"
-                                    Height="18"
-                                    Padding="5,0"
-                                    Margin="10,0,0,0"
-                                    Visibility="Collapsed">
-
-                                <TextBlock x:Name="txtBadge"
-                                           Foreground="#800020"
-                                           FontSize="12"
-                                           FontWeight="Bold"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-
-                            </Border>
-
-                        </StackPanel>
-
-                    </Button>
+                            Click="Navigation_Click"/>
 
                     <Button Content="Mon profil"
                             Tag="Profil"
@@ -256,16 +184,15 @@
                           Grid.Row="1"
                           VerticalScrollBarVisibility="Auto">
 
-                <StackPanel Margin="0,0,10,0">
+                <StackPanel>
 
                     <!-- Cartes statistiques -->
 
-                    <UniformGrid Columns="4"
-                                 Margin="-5,0,-5,20">
+                    <UniformGrid Columns="3"
+                                 Margin="0,0,0,25">
 
                         <Border Style="{StaticResource CardStyle}"
-                                Padding="15"
-                                Margin="5,0">
+                                Margin="0,0,10,0">
 
                             <StackPanel>
 
@@ -275,22 +202,16 @@
 
                                 <TextBlock x:Name="txtNombreMatieres"
                                            Text="0"
-                                           FontSize="32"
+                                           FontSize="36"
                                            FontWeight="Bold"
                                            Foreground="#800020"
-                                           Margin="0,5,0,0"/>
-
-                                <TextBlock x:Name="txtDetailMatieres"
-                                           FontSize="12"
-                                           Foreground="#777D69"
-                                           TextWrapping="Wrap"/>
+                                           Margin="0,10,0,0"/>
 
                             </StackPanel>
 
                         </Border>
 
                         <Border Style="{StaticResource CardStyle}"
-                                Padding="15"
                                 Margin="5,0">
 
                             <StackPanel>
@@ -301,23 +222,17 @@
 
                                 <TextBlock x:Name="txtNombreTaches"
                                            Text="0"
-                                           FontSize="32"
+                                           FontSize="36"
                                            FontWeight="Bold"
                                            Foreground="#800020"
-                                           Margin="0,5,0,0"/>
-
-                                <TextBlock x:Name="txtDetailTaches"
-                                           FontSize="12"
-                                           Foreground="#777D69"
-                                           TextWrapping="Wrap"/>
+                                           Margin="0,10,0,0"/>
 
                             </StackPanel>
 
                         </Border>
 
                         <Border Style="{StaticResource CardStyle}"
-                                Padding="15"
-                                Margin="5,0">
+                                Margin="10,0,0,0">
 
                             <StackPanel>
 
@@ -327,41 +242,10 @@
 
                                 <TextBlock x:Name="txtNombreExamens"
                                            Text="0"
-                                           FontSize="32"
+                                           FontSize="36"
                                            FontWeight="Bold"
                                            Foreground="#800020"
-                                           Margin="0,5,0,0"/>
-
-                                <TextBlock x:Name="txtDetailExamens"
-                                           FontSize="12"
-                                           Foreground="#777D69"
-                                           TextWrapping="Wrap"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                        <Border Style="{StaticResource CardStyle}"
-                                Padding="15"
-                                Margin="5,0">
-
-                            <StackPanel>
-
-                                <TextBlock Text="Moyenne / 20"
-                                           FontSize="14"
-                                           Foreground="#606C38"/>
-
-                                <TextBlock x:Name="txtMoyenne"
-                                           Text="--"
-                                           FontSize="32"
-                                           FontWeight="Bold"
-                                           Foreground="#800020"
-                                           Margin="0,5,0,0"/>
-
-                                <TextBlock x:Name="txtDetailMoyenne"
-                                           FontSize="12"
-                                           Foreground="#777D69"
-                                           TextWrapping="Wrap"/>
+                                           Margin="0,10,0,0"/>
 
                             </StackPanel>
 
@@ -369,140 +253,55 @@
 
                     </UniformGrid>
 
-                    <!-- Cours et examens à venir -->
+                    <!-- Cours à venir -->
 
-                    <Grid Margin="0,0,0,20">
+                    <Border Style="{StaticResource CardStyle}"
+                            Margin="0,0,0,20"
+                            MinHeight="130">
 
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
+                        <StackPanel>
 
-                        <Border Grid.Column="0"
-                                Style="{StaticResource CardStyle}"
-                                Margin="0,0,10,0"
-                                MinHeight="130">
+                            <TextBlock Text="Cours à venir"
+                                       FontSize="19"
+                                       FontWeight="SemiBold"
+                                       Foreground="#606C38"/>
 
-                            <StackPanel>
+                            <Separator Margin="0,12"
+                                       Background="#DADDCF"/>
 
-                                <TextBlock Text="Cours à venir"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#606C38"/>
+                            <TextBlock Text="Aperçu des cours bientôt disponible."
+                                       Foreground="#777D69"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"/>
 
-                                <Separator Margin="0,12"
-                                           Background="#DADDCF"/>
+                        </StackPanel>
 
-                                <ItemsControl x:Name="lstCours"
-                                              ItemTemplate="{StaticResource LigneTemplate}"/>
+                    </Border>
 
-                                <TextBlock x:Name="txtCoursVide"
-                                           Foreground="#777D69"
-                                           FontSize="14"
-                                           TextWrapping="Wrap"/>
+                    <!-- Tâches prioritaires -->
 
-                            </StackPanel>
+                    <Border Style="{StaticResource CardStyle}"
+                            MinHeight="130">
 
-                        </Border>
+                        <StackPanel>
 
-                        <Border Grid.Column="1"
-                                Style="{StaticResource CardStyle}"
-                                Margin="10,0,0,0"
-                                MinHeight="130">
+                            <TextBlock Text="Tâches prioritaires"
+                                       FontSize="19"
+                                       FontWeight="SemiBold"
+                                       Foreground="#606C38"/>
 
-                            <StackPanel>
+                            <Separator Margin="0,12"
+                                       Background="#DADDCF"/>
 
-                                <TextBlock Text="Prochains examens"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#606C38"/>
+                            <TextBlock x:Name="txtTachesPrioritaires"
+                                       Text="Aucune tâche prioritaire."
+                                       Foreground="#333B29"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"/>
 
-                                <Separator Margin="0,12"
-                                           Background="#DADDCF"/>
+                        </StackPanel>
 
-                                <ItemsControl x:Name="lstExamens"
-                                              ItemTemplate="{StaticResource LigneTemplate}"/>
-
-                                <TextBlock x:Name="txtExamensVide"
-                                           Foreground="#777D69"
-                                           FontSize="14"
-                                           TextWrapping="Wrap"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                    </Grid>
-
-                    <!-- Tâches prioritaires et avancement -->
-
-                    <Grid Margin="0">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0"
-                                Style="{StaticResource CardStyle}"
-                                Margin="0,0,10,0"
-                                MinHeight="130">
-
-                            <StackPanel>
-
-                                <TextBlock Text="Tâches prioritaires"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#606C38"/>
-
-                                <Separator Margin="0,12"
-                                           Background="#DADDCF"/>
-
-                                <ItemsControl x:Name="lstTaches"
-                                              ItemTemplate="{StaticResource LigneTemplate}"/>
-
-                                <TextBlock x:Name="txtTachesVide"
-                                           Foreground="#777D69"
-                                           FontSize="14"
-                                           TextWrapping="Wrap"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                        <Border Grid.Column="1"
-                                Style="{StaticResource CardStyle}"
-                                Margin="10,0,0,0"
-                                MinHeight="130">
-
-                            <StackPanel>
-
-                                <TextBlock Text="Avancement des tâches"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#606C38"/>
-
-                                <Separator Margin="0,12"
-                                           Background="#DADDCF"/>
-
-                                <TextBlock x:Name="txtAvancement"
-                                           FontSize="14"
-                                           Foreground="#333B29"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,10"/>
-
-                                <ProgressBar x:Name="barAvancement"
-                                             Height="12"
-                                             Maximum="100"
-                                             Foreground="#606C38"
-                                             Background="#F5F3EB"
-                                             BorderBrush="#DADDCF"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                    </Grid>
+                    </Border>
 
                 </StackPanel>
 

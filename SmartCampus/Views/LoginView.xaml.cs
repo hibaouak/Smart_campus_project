@@ -1,5 +1,7 @@
-﻿
-using System.Windows;
+﻿using System.Windows;
+using Microsoft.Data.SqlClient;
+using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -10,8 +12,8 @@ namespace SmartCampus.Views
             InitializeComponent();
         }
 
-        // Bouton de connexion
-        private void Connexion_Click(object sender, RoutedEventArgs e)
+        private void Connexion_Click(
+            object sender, RoutedEventArgs e)
         {
             string email = txtEmail.Text.Trim();
             string password = txtPassword.Password;
@@ -21,18 +23,28 @@ namespace SmartCampus.Views
                 string.IsNullOrWhiteSpace(password))
             {
                 MessageBox.Show(
-                    "Veuillez remplir tous les champs.",
-                    "Attention",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                    "Veuillez remplir tous les champs.");
 
                 return;
             }
 
-            // Authentification temporaire
-            if (email == "admin" &&
-                password == "1234")
+            try
             {
+                Utilisateur? utilisateur =
+                    AuthService.Connecter(email, password);
+
+                if (utilisateur == null)
+                {
+                    MessageBox.Show(
+                        "Email ou mot de passe incorrect.");
+
+                    return;
+                }
+
+                // Ouvrir la session
+                SessionService.Ouvrir(utilisateur);
+
+                // Ouvrir le Dashboard
                 MainWindow dashboard = new MainWindow();
 
                 Application.Current.MainWindow = dashboard;
@@ -41,16 +53,17 @@ namespace SmartCampus.Views
 
                 this.Close();
             }
-            else
+            catch (SqlException)
             {
+                SessionService.Fermer();
+
                 MessageBox.Show(
-                    "Email ou mot de passe incorrect.",
-                    "Erreur de connexion",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                    "Impossible de communiquer avec SQL Server.");
             }
         }
-        private void Inscription_Click(object sender, RoutedEventArgs e)
+
+        private void Inscription_Click(
+            object sender, RoutedEventArgs e)
         {
             RegisterView register = new RegisterView();
 

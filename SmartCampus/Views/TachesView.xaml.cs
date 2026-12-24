@@ -1,11 +1,12 @@
-﻿
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using Microsoft.Data.SqlClient;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -13,8 +14,6 @@ namespace SmartCampus.Views
     {
         private readonly ObservableCollection<Tache> taches
             = new ObservableCollection<Tache>();
-
-        private int prochainId = 1;
 
         public ObservableCollection<Tache> Taches => taches;
 
@@ -32,9 +31,6 @@ namespace SmartCampus.Views
         public TachesView(ObservableCollection<Matiere> matieres)
         {
             InitializeComponent();
-
-            // Vue séparée : la recherche de la page Matières
-            // ne doit pas filtrer cette liste.
 
             cmbMatiere.ItemsSource =
                 new ListCollectionView(matieres);
@@ -56,17 +52,38 @@ namespace SmartCampus.Views
             dgTaches.ItemsSource = taches;
 
             ViderChamps();
+
+            Loaded += (sender, e) =>
+            {
+                if (SessionService.UtilisateurConnecte != null)
+                {
+                    ChargerTaches();
+                }
+            };
         }
 
-        // RAFRAICHIR LE TABLEAU
-
-        public void ActualiserListe()
+        // CHARGER
+        public void ChargerTaches()
         {
-            dgTaches.Items.Refresh();
+            try
+            {
+                var liste = TacheService.Lister();
+
+                taches.Clear();
+
+                foreach (Tache tache in liste)
+                {
+                    taches.Add(tache);
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Impossible de charger les tâches.");
+            }
         }
 
-        // AJOUTER UNE TACHE
-
+        // AJOUTER
         private void Ajouter_Click(
             object sender, RoutedEventArgs e)
         {
@@ -75,17 +92,32 @@ namespace SmartCampus.Views
             if (tache == null)
                 return;
 
-            tache.Id = prochainId++;
+            try
+            {
+                int? id = TacheService.Ajouter(tache);
 
-            taches.Add(tache);
+                if (id == null)
+                {
+                    MessageBox.Show("Matière introuvable.");
+                    return;
+                }
 
-            ViderChamps();
+                tache.Id = id.Value;
 
-            MessageBox.Show("Tâche ajoutée avec succès !");
+                taches.Add(tache);
+
+                ViderChamps();
+
+                MessageBox.Show("Tâche ajoutée avec succès !");
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de l'ajout de la tâche.");
+            }
         }
 
-        // MODIFIER UNE TACHE
-
+        // MODIFIER
         private void Modifier_Click(
             object sender, RoutedEventArgs e)
         {
@@ -102,17 +134,31 @@ namespace SmartCampus.Views
 
             nouvelleTache.Id = selection.Id;
 
-            int index = taches.IndexOf(selection);
+            try
+            {
+                if (TacheService.Modifier(nouvelleTache))
+                {
+                    int index = taches.IndexOf(selection);
 
-            taches[index] = nouvelleTache;
+                    taches[index] = nouvelleTache;
 
-            ViderChamps();
+                    ViderChamps();
 
-            MessageBox.Show("Tâche modifiée avec succès !");
+                    MessageBox.Show("Tâche modifiée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Tâche ou matière introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la modification.");
+            }
         }
 
-        // SUPPRIMER UNE TACHE
-
+        // SUPPRIMER
         private void Supprimer_Click(
             object sender, RoutedEventArgs e)
         {
@@ -128,18 +174,32 @@ namespace SmartCampus.Views
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
-            if (resultat == MessageBoxResult.Yes)
+            if (resultat != MessageBoxResult.Yes)
+                return;
+
+            try
             {
-                taches.Remove(selection);
+                if (TacheService.Supprimer(selection.Id))
+                {
+                    taches.Remove(selection);
 
-                ViderChamps();
+                    ViderChamps();
 
-                MessageBox.Show("Tâche supprimée avec succès !");
+                    MessageBox.Show("Tâche supprimée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Tâche introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la suppression.");
             }
         }
 
-        // SELECTIONNER UNE TACHE
-
+        // SELECTIONNER
         private void Tache_SelectionChanged(
             object sender, SelectionChangedEventArgs e)
         {
@@ -159,8 +219,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // VIDER LES CHAMPS
-
+        // VIDER
         private void Vider_Click(
             object sender, RoutedEventArgs e)
         {
@@ -184,8 +243,7 @@ namespace SmartCampus.Views
             cmbStatut.SelectedItem = "À faire";
         }
 
-        // VALIDATION DU FORMULAIRE
-
+        // VALIDATION
         private Tache? LireFormulaire()
         {
             if (string.IsNullOrWhiteSpace(txtTitre.Text) ||
@@ -197,6 +255,12 @@ namespace SmartCampus.Views
                 MessageBox.Show(
                     "Veuillez remplir les champs obligatoires.");
 
+                return null;
+            }
+
+            if (txtTitre.Text.Trim().Length > 200)
+            {
+                MessageBox.Show("Le titre est trop long.");
                 return null;
             }
 

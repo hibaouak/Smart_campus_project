@@ -1,12 +1,13 @@
-﻿
-using System;
+﻿using System;
 using System.Linq;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using Microsoft.Data.SqlClient;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -14,8 +15,6 @@ namespace SmartCampus.Views
     {
         private readonly ObservableCollection<Seance> seances
             = new ObservableCollection<Seance>();
-
-        private int prochainId = 1;
 
         public ObservableCollection<Seance> Seances => seances;
 
@@ -27,9 +26,6 @@ namespace SmartCampus.Views
         public EmploiView(ObservableCollection<Matiere> matieres)
         {
             InitializeComponent();
-
-            // Vue séparée : la recherche de la page Matières
-            // ne doit pas filtrer cette liste.
 
             cmbMatiere.ItemsSource =
                 new ListCollectionView(matieres);
@@ -46,18 +42,42 @@ namespace SmartCampus.Views
             };
 
             dgSeances.ItemsSource = seances;
+
+            Loaded += (sender, e) =>
+            {
+                if (SessionService.UtilisateurConnecte != null)
+                {
+                    ChargerSeances();
+                }
+            };
         }
 
-        // RAFRAICHIR LE TABLEAU
+        // CHARGER LES SEANCES
 
-        public void ActualiserListe()
+        public void ChargerSeances()
         {
-            dgSeances.Items.Refresh();
+            try
+            {
+                var liste = SeanceService.Lister();
+
+                seances.Clear();
+
+                foreach (Seance seance in liste)
+                {
+                    seances.Add(seance);
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Impossible de charger les séances.");
+            }
         }
 
-        // AJOUTER UNE SEANCE
+        // AJOUTER
 
-        private void Ajouter_Click(object sender, RoutedEventArgs e)
+        private void Ajouter_Click(
+            object sender, RoutedEventArgs e)
         {
             Seance? seance = LireFormulaire();
 
@@ -72,18 +92,35 @@ namespace SmartCampus.Views
                 return;
             }
 
-            seance.Id = prochainId++;
+            try
+            {
+                int? id = SeanceService.Ajouter(seance);
 
-            seances.Add(seance);
+                if (id == null)
+                {
+                    MessageBox.Show("Matière indisponible.");
+                    return;
+                }
 
-            ViderChamps();
+                seance.Id = id.Value;
 
-            MessageBox.Show("Séance ajoutée avec succès !");
+                seances.Add(seance);
+
+                ViderChamps();
+
+                MessageBox.Show("Séance ajoutée avec succès !");
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de l'ajout de la séance.");
+            }
         }
 
-        // MODIFIER UNE SEANCE
+        // MODIFIER
 
-        private void Modifier_Click(object sender, RoutedEventArgs e)
+        private void Modifier_Click(
+            object sender, RoutedEventArgs e)
         {
             if (dgSeances.SelectedItem is not Seance selection)
             {
@@ -100,24 +137,38 @@ namespace SmartCampus.Views
 
             if (ExisteConflit(nouvelleSeance, selection.Id))
             {
-                MessageBox.Show(
-                    "Cet horaire est déjà occupé.");
-
+                MessageBox.Show("Cet horaire est déjà occupé.");
                 return;
             }
 
-            int index = seances.IndexOf(selection);
+            try
+            {
+                if (SeanceService.Modifier(nouvelleSeance))
+                {
+                    int index = seances.IndexOf(selection);
 
-            seances[index] = nouvelleSeance;
+                    seances[index] = nouvelleSeance;
 
-            ViderChamps();
+                    ViderChamps();
 
-            MessageBox.Show("Séance modifiée avec succès !");
+                    MessageBox.Show("Séance modifiée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Séance ou matière introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la modification.");
+            }
         }
 
-        // SUPPRIMER UNE SEANCE
+        // SUPPRIMER
 
-        private void Supprimer_Click(object sender, RoutedEventArgs e)
+        private void Supprimer_Click(
+            object sender, RoutedEventArgs e)
         {
             if (dgSeances.SelectedItem is not Seance selection)
             {
@@ -131,17 +182,32 @@ namespace SmartCampus.Views
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
-            if (resultat == MessageBoxResult.Yes)
+            if (resultat != MessageBoxResult.Yes)
+                return;
+
+            try
             {
-                seances.Remove(selection);
+                if (SeanceService.Supprimer(selection.Id))
+                {
+                    seances.Remove(selection);
 
-                ViderChamps();
+                    ViderChamps();
 
-                MessageBox.Show("Séance supprimée avec succès !");
+                    MessageBox.Show("Séance supprimée avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Séance introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la suppression.");
             }
         }
 
-        // SELECTIONNER UNE SEANCE
+        // SELECTIONNER
 
         private void Seance_SelectionChanged(
             object sender, SelectionChangedEventArgs e)
@@ -162,9 +228,10 @@ namespace SmartCampus.Views
             }
         }
 
-        // VIDER LE FORMULAIRE
+        // VIDER
 
-        private void Vider_Click(object sender, RoutedEventArgs e)
+        private void Vider_Click(
+            object sender, RoutedEventArgs e)
         {
             ViderChamps();
         }
@@ -195,7 +262,12 @@ namespace SmartCampus.Views
                 string.IsNullOrWhiteSpace(txtSalle.Text))
             {
                 MessageBox.Show("Veuillez remplir tous les champs.");
+                return null;
+            }
 
+            if (txtSalle.Text.Trim().Length > 50)
+            {
+                MessageBox.Show("Le nom de la salle est trop long.");
                 return null;
             }
 
@@ -217,7 +289,9 @@ namespace SmartCampus.Views
                 return null;
             }
 
-            if (fin <= debut)
+            if (debut < TimeSpan.Zero ||
+                fin >= TimeSpan.FromDays(1) ||
+                fin <= debut)
             {
                 MessageBox.Show(
                     "L'heure de fin doit être supérieure à l'heure de début.");
@@ -241,7 +315,7 @@ namespace SmartCampus.Views
             };
         }
 
-        // DETECTION DES CONFLITS D'HORAIRES
+        // DETECTION DES CONFLITS HORAIRES
 
         private bool ExisteConflit(
             Seance nouvelleSeance,
@@ -249,13 +323,9 @@ namespace SmartCampus.Views
         {
             return seances.Any(s =>
                 s.Id != idIgnore &&
-
                 s.Jour == nouvelleSeance.Jour &&
-
                 nouvelleSeance.HeureDebut < s.HeureFin &&
-
-                nouvelleSeance.HeureFin > s.HeureDebut
-            );
+                nouvelleSeance.HeureFin > s.HeureDebut);
         }
     }
 }

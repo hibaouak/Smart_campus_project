@@ -1,12 +1,13 @@
-﻿
-using System;
+﻿using System;
 using System.Linq;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using Microsoft.Data.SqlClient;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -16,8 +17,6 @@ namespace SmartCampus.Views
             = new ObservableCollection<Examen>();
 
         private readonly ObservableCollection<Matiere> matieres;
-
-        private int prochainId = 1;
 
         public ObservableCollection<Examen> Examens => examens;
 
@@ -57,9 +56,41 @@ namespace SmartCampus.Views
             ViderChamps();
 
             ActualiserStatistiques();
+
+            Loaded += (sender, e) =>
+            {
+                if (SessionService.UtilisateurConnecte != null)
+                {
+                    ChargerExamens();
+                }
+            };
         }
 
-        // AJOUTER UN EXAMEN
+        // CHARGER LES EXAMENS
+
+        public void ChargerExamens()
+        {
+            try
+            {
+                var liste = ExamenService.Lister();
+
+                examens.Clear();
+
+                foreach (Examen examen in liste)
+                {
+                    examens.Add(examen);
+                }
+
+                ActualiserStatistiques();
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Impossible de charger les examens.");
+            }
+        }
+
+        // AJOUTER
 
         private void Ajouter_Click(
             object sender, RoutedEventArgs e)
@@ -69,18 +100,34 @@ namespace SmartCampus.Views
             if (examen == null)
                 return;
 
-            examen.Id = prochainId++;
+            try
+            {
+                int? id = ExamenService.Ajouter(examen);
 
-            examens.Add(examen);
+                if (id == null)
+                {
+                    MessageBox.Show("Matière introuvable.");
+                    return;
+                }
 
-            ViderChamps();
+                examen.Id = id.Value;
 
-            ActualiserStatistiques();
+                examens.Add(examen);
 
-            MessageBox.Show("Examen ajouté avec succès !");
+                ViderChamps();
+
+                ActualiserStatistiques();
+
+                MessageBox.Show("Examen ajouté avec succès !");
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de l'ajout de l'examen.");
+            }
         }
 
-        // MODIFIER UN EXAMEN
+        // MODIFIER
 
         private void Modifier_Click(
             object sender, RoutedEventArgs e)
@@ -98,18 +145,34 @@ namespace SmartCampus.Views
 
             nouvelExamen.Id = selection.Id;
 
-            int index = examens.IndexOf(selection);
+            try
+            {
+                if (ExamenService.Modifier(nouvelExamen))
+                {
+                    int index = examens.IndexOf(selection);
 
-            examens[index] = nouvelExamen;
+                    examens[index] = nouvelExamen;
 
-            ViderChamps();
+                    ViderChamps();
 
-            ActualiserStatistiques();
+                    ActualiserStatistiques();
 
-            MessageBox.Show("Examen modifié avec succès !");
+                    MessageBox.Show("Examen modifié avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Examen ou matière introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la modification.");
+            }
         }
 
-        // SUPPRIMER UN EXAMEN
+        // SUPPRIMER
 
         private void Supprimer_Click(
             object sender, RoutedEventArgs e)
@@ -126,19 +189,34 @@ namespace SmartCampus.Views
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
-            if (resultat == MessageBoxResult.Yes)
+            if (resultat != MessageBoxResult.Yes)
+                return;
+
+            try
             {
-                examens.Remove(selection);
+                if (ExamenService.Supprimer(selection.Id))
+                {
+                    examens.Remove(selection);
 
-                ViderChamps();
+                    ViderChamps();
 
-                ActualiserStatistiques();
+                    ActualiserStatistiques();
 
-                MessageBox.Show("Examen supprimé avec succès !");
+                    MessageBox.Show("Examen supprimé avec succès !");
+                }
+                else
+                {
+                    MessageBox.Show("Examen introuvable.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la suppression.");
             }
         }
 
-        // SELECTIONNER UN EXAMEN
+        // SELECTIONNER
 
         private void Examen_SelectionChanged(
             object sender, SelectionChangedEventArgs e)
@@ -158,7 +236,7 @@ namespace SmartCampus.Views
             }
         }
 
-        // VIDER LE FORMULAIRE
+        // VIDER
 
         private void Vider_Click(
             object sender, RoutedEventArgs e)
@@ -196,22 +274,24 @@ namespace SmartCampus.Views
                 return null;
             }
 
-            decimal? note = null;
+            if (txtSalle.Text.Trim().Length > 50)
+            {
+                MessageBox.Show("Le nom de la salle est trop long.");
+                return null;
+            }
 
-            // La note est facultative
+            decimal? note = null;
 
             if (!string.IsNullOrWhiteSpace(txtNote.Text))
             {
-                string texteNote = txtNote.Text
-                    .Trim()
-                    .Replace(',', '.');
+                string texte = txtNote.Text.Trim().Replace(',', '.');
 
                 if (!decimal.TryParse(
-                        texteNote,
-                        NumberStyles.AllowDecimalPoint |
-                        NumberStyles.AllowLeadingSign,
-                        CultureInfo.InvariantCulture,
-                        out decimal valeurNote))
+                    texte,
+                    NumberStyles.AllowDecimalPoint |
+                    NumberStyles.AllowLeadingSign,
+                    CultureInfo.InvariantCulture,
+                    out decimal valeur))
                 {
                     MessageBox.Show(
                         "Veuillez saisir une note numérique.");
@@ -219,7 +299,7 @@ namespace SmartCampus.Views
                     return null;
                 }
 
-                if (valeurNote < 0 || valeurNote > 20)
+                if (valeur < 0 || valeur > 20)
                 {
                     MessageBox.Show(
                         "La note doit être comprise entre 0 et 20.");
@@ -227,7 +307,15 @@ namespace SmartCampus.Views
                     return null;
                 }
 
-                note = valeurNote;
+                if (decimal.Round(valeur, 2) != valeur)
+                {
+                    MessageBox.Show(
+                        "La note doit avoir au maximum deux décimales.");
+
+                    return null;
+                }
+
+                note = valeur;
             }
 
             return new Examen
@@ -246,7 +334,7 @@ namespace SmartCampus.Views
             };
         }
 
-        // CALCUL DE LA MOYENNE PONDEREE
+        // CALCUL DE LA MOYENNE
 
         public decimal? CalculerMoyenne()
         {
@@ -256,27 +344,22 @@ namespace SmartCampus.Views
 
             foreach (Matiere matiere in matieres)
             {
-                var notesMatiere = examens
-
+                var notes = examens
                     .Where(e =>
                         e.MatiereId == matiere.Id &&
                         e.Note.HasValue)
-
                     .Select(e => e.Note.GetValueOrDefault())
-
                     .ToList();
 
-                if (notesMatiere.Count == 0)
+                if (notes.Count == 0)
                     continue;
 
-                decimal moyenneMatiere =
-                    notesMatiere.Average();
+                decimal moyenneMatiere = notes.Average();
 
                 sommePonderee +=
                     moyenneMatiere * matiere.Coefficient;
 
-                sommeCoefficients +=
-                    matiere.Coefficient;
+                sommeCoefficients += matiere.Coefficient;
             }
 
             if (sommeCoefficients == 0)
@@ -298,9 +381,7 @@ namespace SmartCampus.Views
             decimal? moyenne = CalculerMoyenne();
 
             txtMoyenne.Text = moyenne.HasValue
-
                 ? moyenne.Value.ToString("F2") + " / 20"
-
                 : "-- / 20";
 
             dgExamens.Items.Refresh();

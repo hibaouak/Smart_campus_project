@@ -1,7 +1,8 @@
-﻿
-using System;
+﻿using System;
 using System.Net.Mail;
 using System.Windows;
+using Microsoft.Data.SqlClient;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -27,12 +28,7 @@ namespace SmartCampus.Views
                 string.IsNullOrWhiteSpace(password) ||
                 string.IsNullOrWhiteSpace(confirmation))
             {
-                MessageBox.Show(
-                    "Veuillez remplir tous les champs.",
-                    "Attention",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-
+                MessageBox.Show("Veuillez remplir tous les champs.");
                 return;
             }
 
@@ -40,21 +36,15 @@ namespace SmartCampus.Views
             if (!MailAddress.TryCreate(email, out var adresse) ||
                 adresse.Address != email)
             {
-                MessageBox.Show(
-                    "Adresse e-mail invalide.",
-                    "Attention",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-
+                MessageBox.Show("Adresse e-mail invalide.");
                 return;
             }
 
-            // Vérification de la longueur du mot de passe
-            if (password.Length < 6)
+            // Vérification du mot de passe
+            if (password.Length < 15)
             {
                 MessageBox.Show(
-                    "Le mot de passe doit contenir au moins 6 caractères.");
-
+                    "Le mot de passe doit contenir au moins 15 caractères.");
                 return;
             }
 
@@ -63,18 +53,40 @@ namespace SmartCampus.Views
             {
                 MessageBox.Show(
                     "Les mots de passe ne correspondent pas.");
-
                 return;
             }
 
-            // Inscription temporaire
-            MessageBox.Show(
-                "Formulaire validé ! L'enregistrement du compte sera disponible après la connexion à SQL Server.",
-                "SmartCampus",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            // Inscription dans SQL Server
+            try
+            {
+                bool resultat = AuthService.Inscrire(
+                    nom, email, filiere, password);
 
-            OuvrirLogin();
+                if (resultat)
+                {
+                    MessageBox.Show(
+                        "Compte créé avec succès !",
+                        "SmartCampus",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+
+                    OuvrirLogin();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Cette adresse e-mail est déjà utilisée.");
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Impossible de communiquer avec SQL Server.");
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
         }
 
         private void Retour_Click(object sender, RoutedEventArgs e)
