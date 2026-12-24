@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using SmartCampus.Models;
@@ -32,7 +33,10 @@ namespace SmartCampus
         private readonly NotificationService notificationService =
             new NotificationService();
 
-        private readonly Etudiant etudiant = new Etudiant();
+        private readonly ProfilService profilService =
+            new ProfilService();
+
+        private readonly Etudiant etudiant;
 
         private readonly DispatcherTimer minuterie =
             new DispatcherTimer
@@ -45,6 +49,13 @@ namespace SmartCampus
             InitializeComponent();
 
             boutonActif = btnDashboard;
+
+            etudiant = profilService.Charger();
+
+            matieresView.EstUtilisee = matiere =>
+                Seances.Any(s => s.MatiereId == matiere.Id) ||
+                Taches.Any(t => t.MatiereId == matiere.Id) ||
+                Examens.Any(e => e.MatiereId == matiere.Id);
 
             notificationsView =
                 new NotificationsView(notificationService);
@@ -84,6 +95,15 @@ namespace SmartCampus
         {
             if (sender is Button bouton)
                 OuvrirPage(bouton.Tag?.ToString() ?? "");
+        }
+
+        // Cartes et lien du tableau de bord
+
+        private void Raccourci_Click(
+            object sender, MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement element)
+                OuvrirPage(element.Tag?.ToString() ?? "");
         }
 
         private void OuvrirPage(string page)
@@ -222,7 +242,11 @@ namespace SmartCampus
 
                     if (profilView == null)
                     {
-                        profilView = new ProfilView(etudiant);
+                        profilView = new ProfilView(
+                            etudiant, profilService);
+
+                        profilView.ProfilModifie +=
+                            ActualiserNotifications;
                     }
 
                     profilView.AfficherResume(
@@ -277,9 +301,12 @@ namespace SmartCampus
         {
             List<Notification> notifications =
                 notificationService.Generer(
-                    Taches, Examens, Seances, DateTime.Now);
+                    Taches, Examens, Seances,
+                    DateTime.Now, etudiant);
 
             notificationsView.Afficher(notifications);
+
+            ActualiserRappels(notifications);
 
             int nonLues = notifications.Count(n => !n.EstLue);
 
@@ -288,6 +315,36 @@ namespace SmartCampus
             badgeNotifications.Visibility = nonLues > 0
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+        }
+
+        // LES 3 RAPPELS NON LUS LES PLUS URGENTS
+
+        private void ActualiserRappels(
+            List<Notification> notifications)
+        {
+            var lignes = notifications
+
+                .Where(n => !n.EstLue)
+
+                .Take(3)
+
+                .Select(n => new LigneDashboard
+                {
+                    Titre = n.Titre,
+
+                    Detail = n.Message,
+
+                    Echeance = n.Niveau.ToString(),
+
+                    EstUrgent =
+                        n.Niveau == NiveauNotification.Urgent
+                })
+
+                .ToList();
+
+            AfficherLignes(
+                lstRappels, txtRappelsVide, lignes,
+                "Aucun rappel non lu.");
         }
 
         private void ActualiserDonnees()
@@ -322,6 +379,8 @@ namespace SmartCampus
             ActualiserTachesPrioritaires(maintenant);
 
             ActualiserAvancement();
+
+            ActualiserMoyennes();
         }
 
         // CARTES STATISTIQUES
@@ -507,6 +566,32 @@ namespace SmartCampus
                 ? "Aucune tâche enregistrée."
                 : terminees + " tâche(s) terminée(s) sur " +
                   total + " (" + pourcentage + " %)";
+
+            txtDetailAvancement.Text = total == 0
+                ? ""
+                : Taches.Count(t => t.Statut == "À faire") +
+                  " à faire • " +
+                  Taches.Count(t => t.Statut == "En cours") +
+                  " en cours • " +
+                  Taches.Count(t => t.EstEnRetard) +
+                  " en retard";
+        }
+
+        // MOYENNE PAR MATIERE, LA PLUS FAIBLE D'ABORD
+
+        private void ActualiserMoyennes()
+        {
+            var moyennes =
+                (examensView?.CalculerMoyennesParMatiere()
+                    ?? new List<MoyenneMatiere>())
+                .OrderBy(m => m.Moyenne)
+                .ToList();
+
+            lstMoyennes.ItemsSource = moyennes;
+
+            txtMoyennesVide.Visibility = moyennes.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         private static void AfficherLignes(

@@ -18,6 +18,11 @@ namespace SmartCampus.Views
         public int NombreMatieres => matieres.Count;
         public ObservableCollection<Matiere> Matieres => matieres;
 
+        // Fournie par MainWindow : indique si des séances, des
+        // tâches ou des examens dépendent de la matière
+
+        public Func<Matiere, bool>? EstUtilisee { get; set; }
+
         public MatieresView()
         {
             InitializeComponent();
@@ -87,6 +92,16 @@ namespace SmartCampus.Views
             if (selection == null)
             {
                 MessageBox.Show("Sélectionnez une matière.");
+                return;
+            }
+
+            if (EstUtilisee?.Invoke(selection) == true)
+            {
+                MessageBox.Show(
+                    "Cette matière est utilisée par des séances," +
+                    " des tâches ou des examens." +
+                    " Supprimez-les d'abord.");
+
                 return;
             }
 

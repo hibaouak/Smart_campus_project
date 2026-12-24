@@ -107,6 +107,69 @@
 
         </DataTemplate>
 
+        <!-- Moyenne d'une matière -->
+
+        <DataTemplate x:Key="MoyenneTemplate">
+
+            <Grid Margin="0,0,0,12">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="90"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0"
+                            Margin="0,0,15,0">
+
+                    <TextBlock Text="{Binding Matiere}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="#333B29"
+                               TextTrimming="CharacterEllipsis"/>
+
+                    <TextBlock Text="{Binding TexteCoefficient}"
+                               FontSize="12"
+                               Foreground="#777D69"/>
+
+                </StackPanel>
+
+                <ProgressBar x:Name="Barre"
+                             Grid.Column="1"
+                             Height="12"
+                             Maximum="20"
+                             Value="{Binding Moyenne, Mode=OneWay}"
+                             Foreground="#606C38"
+                             Background="#F5F3EB"
+                             BorderBrush="#DADDCF"/>
+
+                <TextBlock x:Name="Valeur"
+                           Grid.Column="2"
+                           Text="{Binding Texte}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="#606C38"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"/>
+
+            </Grid>
+
+            <DataTemplate.Triggers>
+
+                <DataTrigger Binding="{Binding EstFaible}"
+                             Value="True">
+                    <Setter TargetName="Barre"
+                            Property="Foreground"
+                            Value="#800020"/>
+                    <Setter TargetName="Valeur"
+                            Property="Foreground"
+                            Value="#800020"/>
+                </DataTrigger>
+
+            </DataTemplate.Triggers>
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <Grid>
@@ -265,7 +328,10 @@
 
                         <Border Style="{StaticResource CardStyle}"
                                 Padding="15"
-                                Margin="5,0">
+                                Margin="5,0"
+                                Tag="Matieres"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="Raccourci_Click">
 
                             <StackPanel>
 
@@ -291,7 +357,10 @@
 
                         <Border Style="{StaticResource CardStyle}"
                                 Padding="15"
-                                Margin="5,0">
+                                Margin="5,0"
+                                Tag="Taches"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="Raccourci_Click">
 
                             <StackPanel>
 
@@ -317,7 +386,10 @@
 
                         <Border Style="{StaticResource CardStyle}"
                                 Padding="15"
-                                Margin="5,0">
+                                Margin="5,0"
+                                Tag="Examens"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="Raccourci_Click">
 
                             <StackPanel>
 
@@ -343,7 +415,10 @@
 
                         <Border Style="{StaticResource CardStyle}"
                                 Padding="15"
-                                Margin="5,0">
+                                Margin="5,0"
+                                Tag="Examens"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="Raccourci_Click">
 
                             <StackPanel>
 
@@ -368,6 +443,47 @@
                         </Border>
 
                     </UniformGrid>
+
+                    <!-- Rappels importants -->
+
+                    <Border Style="{StaticResource CardStyle}"
+                            Margin="0,0,0,20">
+
+                        <StackPanel>
+
+                            <DockPanel>
+
+                                <TextBlock DockPanel.Dock="Right"
+                                           Text="Tout afficher"
+                                           Tag="Notifications"
+                                           Cursor="Hand"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#800020"
+                                           VerticalAlignment="Center"
+                                           MouseLeftButtonUp="Raccourci_Click"/>
+
+                                <TextBlock Text="Rappels importants"
+                                           FontSize="19"
+                                           FontWeight="SemiBold"
+                                           Foreground="#606C38"/>
+
+                            </DockPanel>
+
+                            <Separator Margin="0,12"
+                                       Background="#DADDCF"/>
+
+                            <ItemsControl x:Name="lstRappels"
+                                          ItemTemplate="{StaticResource LigneTemplate}"/>
+
+                            <TextBlock x:Name="txtRappelsVide"
+                                       Foreground="#777D69"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"/>
+
+                        </StackPanel>
+
+                    </Border>
 
                     <!-- Cours et examens à venir -->
 
@@ -498,11 +614,44 @@
                                              Background="#F5F3EB"
                                              BorderBrush="#DADDCF"/>
 
+                                <TextBlock x:Name="txtDetailAvancement"
+                                           FontSize="12"
+                                           Foreground="#777D69"
+                                           TextWrapping="Wrap"
+                                           Margin="0,8,0,0"/>
+
                             </StackPanel>
 
                         </Border>
 
                     </Grid>
+
+                    <!-- Moyenne par matière -->
+
+                    <Border Style="{StaticResource CardStyle}"
+                            Margin="0,20,0,0">
+
+                        <StackPanel>
+
+                            <TextBlock Text="Moyenne par matière"
+                                       FontSize="19"
+                                       FontWeight="SemiBold"
+                                       Foreground="#606C38"/>
+
+                            <Separator Margin="0,12"
+                                       Background="#DADDCF"/>
+
+                            <ItemsControl x:Name="lstMoyennes"
+                                          ItemTemplate="{StaticResource MoyenneTemplate}"/>
+
+                            <TextBlock x:Name="txtMoyennesVide"
+                                       Text="Aucune note enregistrée."
+                                       Foreground="#777D69"
+                                       FontSize="14"/>
+
+                        </StackPanel>
+
+                    </Border>
 
                 </StackPanel>
 

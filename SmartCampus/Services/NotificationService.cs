@@ -31,7 +31,8 @@ namespace SmartCampus.Services
             IEnumerable<Tache> taches,
             IEnumerable<Examen> examens,
             IEnumerable<Seance> seances,
-            DateTime maintenant)
+            DateTime maintenant,
+            Etudiant? etudiant = null)
         {
             var listeTaches = taches
                 .Where(t => t.Statut != "Terminée")
@@ -56,6 +57,12 @@ namespace SmartCampus.Services
 
             AjouterMoyennesFaibles(
                 notifications, listeExamens, maintenant);
+
+            AjouterExamensMemeJour(
+                notifications, listeExamens, maintenant);
+
+            AjouterProfilIncomplet(
+                notifications, etudiant, maintenant);
 
             foreach (Notification notification in notifications)
             {
@@ -164,12 +171,32 @@ namespace SmartCampus.Services
                     jours <= 3 ? NiveauNotification.Important :
                     NiveauNotification.Information;
 
+                string message =
+                    examen.Type + " • Salle " + examen.Salle + ".";
+
+                // Matière en difficulté : rappel plus important
+
+                decimal? moyenne = CalculerMoyenne(
+                    examens, examen.MatiereId);
+
+                if (moyenne < MoyenneMinimale)
+                {
+                    if (niveau == NiveauNotification.Information)
+                        niveau = NiveauNotification.Important;
+
+                    message += " À réviser en priorité :" +
+                        " votre moyenne est de " +
+                        moyenne.Value.ToString(
+                            "F2", PlanningService.Francais) +
+                        " / 20.";
+                }
+
                 Ajouter(
                     notifications,
                     "examen-" + examen.Id,
                     "Examen " + FormaterDelai(jours) +
                         " : " + examen.Matiere,
-                    examen.Type + " • Salle " + examen.Salle + ".",
+                    message,
                     niveau,
                     examen.DateExamen.Date,
                     "Examens");
@@ -249,7 +276,63 @@ namespace SmartCampus.Services
                     "Commencez par les plus urgents.",
                 NiveauNotification.Important,
                 debut,
-                "Taches");
+                nombreTaches > 0 ? "Taches" : "Examens");
+        }
+
+        // PLUSIEURS EXAMENS LE MEME JOUR
+
+        private static void AjouterExamensMemeJour(
+            List<Notification> notifications,
+            List<Examen> examens,
+            DateTime maintenant)
+        {
+            var groupes = examens
+                .Where(e =>
+                    !e.Note.HasValue &&
+                    e.DateExamen.Date >= maintenant.Date &&
+                    e.DateExamen.Date <= maintenant.Date
+                        .AddDays(JoursRappelExamen))
+                .GroupBy(e => e.DateExamen.Date)
+                .Where(g => g.Count() > 1);
+
+            foreach (var groupe in groupes)
+            {
+                int jours = (groupe.Key - maintenant.Date).Days;
+
+                Ajouter(
+                    notifications,
+                    "memejour-" + groupe.Count(),
+                    groupe.Count() + " examens le même jour",
+                    "Prévus " + FormaterDelai(jours) + " : " +
+                        string.Join(", ",
+                            groupe.Select(e => e.Matiere)) +
+                        ". Répartissez vos révisions.",
+                    NiveauNotification.Important,
+                    groupe.Key,
+                    "Examens");
+            }
+        }
+
+        // PROFIL A COMPLETER
+
+        private static void AjouterProfilIncomplet(
+            List<Notification> notifications,
+            Etudiant? etudiant,
+            DateTime maintenant)
+        {
+            if (etudiant == null ||
+                etudiant.ChampsManquants.Count == 0)
+                return;
+
+            Ajouter(
+                notifications,
+                "profil",
+                "Profil à compléter",
+                "Il manque : " + string.Join(
+                    ", ", etudiant.ChampsManquants) + ".",
+                NiveauNotification.Information,
+                maintenant.Date,
+                "Profil");
         }
 
         // MATIERES DONT LA MOYENNE EST INFERIEURE A 10
@@ -287,6 +370,14 @@ namespace SmartCampus.Services
         }
 
         // OUTILS
+
+        private static decimal? CalculerMoyenne(
+            List<Examen> examens, int matiereId)
+        {
+            return examens
+                .Where(e => e.MatiereId == matiereId)
+                .Average(e => e.Note);
+        }
 
         private static void Ajouter(
             List<Notification> notifications,

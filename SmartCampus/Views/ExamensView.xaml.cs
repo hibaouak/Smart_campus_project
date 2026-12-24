@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
 using System.Collections.ObjectModel;
@@ -7,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using SmartCampus.Models;
+using SmartCampus.Services;
 
 namespace SmartCampus.Views
 {
@@ -246,43 +248,50 @@ namespace SmartCampus.Views
             };
         }
 
+        // MOYENNE DE CHAQUE MATIERE NOTEE
+
+        public List<MoyenneMatiere> CalculerMoyennesParMatiere()
+        {
+            var moyennes = new List<MoyenneMatiere>();
+
+            foreach (Matiere matiere in matieres)
+            {
+                decimal? moyenne = examens
+                    .Where(e => e.MatiereId == matiere.Id)
+                    .Average(e => e.Note);
+
+                // Aucune note dans cette matière
+
+                if (!moyenne.HasValue)
+                    continue;
+
+                moyennes.Add(new MoyenneMatiere
+                {
+                    Matiere = matiere.Nom,
+
+                    Coefficient = matiere.Coefficient,
+
+                    Moyenne = moyenne.Value,
+
+                    Texte = moyenne.Value.ToString(
+                        "F2", PlanningService.Francais) + " / 20"
+                });
+            }
+
+            return moyennes;
+        }
+
         // CALCUL DE LA MOYENNE PONDEREE
 
         public decimal? CalculerMoyenne()
         {
-            decimal sommePonderee = 0;
+            var moyennes = CalculerMoyennesParMatiere();
 
-            decimal sommeCoefficients = 0;
-
-            foreach (Matiere matiere in matieres)
-            {
-                var notesMatiere = examens
-
-                    .Where(e =>
-                        e.MatiereId == matiere.Id &&
-                        e.Note.HasValue)
-
-                    .Select(e => e.Note.GetValueOrDefault())
-
-                    .ToList();
-
-                if (notesMatiere.Count == 0)
-                    continue;
-
-                decimal moyenneMatiere =
-                    notesMatiere.Average();
-
-                sommePonderee +=
-                    moyenneMatiere * matiere.Coefficient;
-
-                sommeCoefficients +=
-                    matiere.Coefficient;
-            }
-
-            if (sommeCoefficients == 0)
+            if (moyennes.Count == 0)
                 return null;
 
-            return sommePonderee / sommeCoefficients;
+            return moyennes.Sum(m => m.Moyenne * m.Coefficient) /
+                moyennes.Sum(m => m.Coefficient);
         }
 
         // ACTUALISER LES STATISTIQUES

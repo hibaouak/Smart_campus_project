@@ -91,6 +91,27 @@
                                TextWrapping="Wrap"
                                Margin="0,5,0,0"/>
 
+                    <!-- Profil complété -->
+
+                    <TextBlock x:Name="txtCompletion"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#333B29"
+                               Margin="0,18,0,6"/>
+
+                    <ProgressBar x:Name="barCompletion"
+                                 Height="10"
+                                 Maximum="100"
+                                 Foreground="#606C38"
+                                 Background="#F5F3EB"
+                                 BorderBrush="#DADDCF"/>
+
+                    <TextBlock x:Name="txtManquants"
+                               FontSize="12"
+                               Foreground="#777D69"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0"/>
+
                     <Separator Margin="0,18"
                                Background="#DADDCF"/>
 
