@@ -1,0 +1,236 @@
+﻿<UserControl x:Class="SmartCampus.Views.EmploiView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#F5F3EB"
+             FontFamily="Segoe UI">
+
+    <UserControl.Resources>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="35"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Background" Value="#F5F3EB"/>
+            <Setter Property="BorderBrush" Value="#DADDCF"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="35"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderBrush" Value="#DADDCF"/>
+            <Setter Property="Padding" Value="8,5"/>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Background" Value="#800020"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+    </UserControl.Resources>
+
+    <Grid>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Formulaire -->
+
+        <Border Grid.Row="0"
+                Background="White"
+                CornerRadius="10"
+                Padding="20"
+                BorderBrush="#DADDCF"
+                BorderThickness="1"
+                Margin="0,0,0,20">
+
+            <StackPanel>
+
+                <TextBlock Text="Informations de la séance"
+                           FontSize="19"
+                           FontWeight="SemiBold"
+                           Foreground="#606C38"
+                           Margin="0,0,0,15"/>
+
+                <!-- Matière et jour -->
+
+                <Grid Margin="0,0,0,15">
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Matière"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,7"/>
+
+                        <ComboBox x:Name="cmbMatiere"
+                                  DisplayMemberPath="Nom"
+                                  SelectedValuePath="Id"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+
+                        <TextBlock Text="Jour"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,7"/>
+
+                        <ComboBox x:Name="cmbJour"/>
+
+                    </StackPanel>
+
+                </Grid>
+
+                <!-- Horaires et salle -->
+
+                <Grid>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Début (HH:mm)"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,7"/>
+
+                        <TextBox x:Name="txtHeureDebut"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Fin (HH:mm)"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,7"/>
+
+                        <TextBox x:Name="txtHeureFin"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+
+                        <TextBlock Text="Salle"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,7"/>
+
+                        <TextBox x:Name="txtSalle"/>
+
+                    </StackPanel>
+
+                </Grid>
+
+                <!-- Boutons CRUD -->
+
+                <WrapPanel Margin="0,20,0,0">
+
+                    <Button Content="Ajouter"
+                            Click="Ajouter_Click"/>
+
+                    <Button Content="Modifier"
+                            Background="#606C38"
+                            Click="Modifier_Click"/>
+
+                    <Button Content="Supprimer"
+                            Click="Supprimer_Click"/>
+
+                    <Button Content="Vider"
+                            Background="#777D69"
+                            Click="Vider_Click"/>
+
+                </WrapPanel>
+
+            </StackPanel>
+
+        </Border>
+
+        <!-- Titre du tableau -->
+
+        <TextBlock Grid.Row="1"
+                   Text="Planning hebdomadaire"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   Foreground="#606C38"
+                   Margin="0,0,0,12"/>
+
+        <!-- Tableau des séances -->
+
+        <DataGrid Grid.Row="2"
+                  x:Name="dgSeances"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
+                  SelectionChanged="Seance_SelectionChanged"
+                  Background="White"
+                  BorderBrush="#DADDCF"
+                  AlternatingRowBackground="#F5F3EB"
+                  RowHeight="40"
+                  ColumnHeaderHeight="40"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  FontSize="14">
+
+            <DataGrid.ColumnHeaderStyle>
+
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background"
+                            Value="#606C38"/>
+                    <Setter Property="Foreground"
+                            Value="White"/>
+                    <Setter Property="FontWeight"
+                            Value="SemiBold"/>
+                    <Setter Property="Padding"
+                            Value="10"/>
+                </Style>
+
+            </DataGrid.ColumnHeaderStyle>
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="Jour"
+                                    Binding="{Binding Jour}"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="Matière"
+                                    Binding="{Binding Matiere}"
+                                    Width="2*"/>
+
+                <DataGridTextColumn Header="Début"
+                                    Binding="{Binding HeureDebut, StringFormat={}{0:hh\\:mm}}"
+                                    Width="85"/>
+
+                <DataGridTextColumn Header="Fin"
+                                    Binding="{Binding HeureFin, StringFormat={}{0:hh\\:mm}}"
+                                    Width="85"/>
+
+                <DataGridTextColumn Header="Salle"
+                                    Binding="{Binding Salle}"
+                                    Width="80"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
+
+    </Grid>
+
+</UserControl>

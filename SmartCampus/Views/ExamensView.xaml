@@ -1,0 +1,318 @@
+﻿<UserControl x:Class="SmartCampus.Views.ExamensView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#F5F3EB"
+             FontFamily="Segoe UI">
+
+    <UserControl.Resources>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Background" Value="#F5F3EB"/>
+            <Setter Property="BorderBrush" Value="#DADDCF"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderBrush" Value="#DADDCF"/>
+        </Style>
+
+        <Style TargetType="DatePicker">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Height" Value="35"/>
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Background" Value="#800020"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="15"/>
+            <Setter Property="BorderBrush" Value="#DADDCF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+    </UserControl.Resources>
+
+    <Grid>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- STATISTIQUES -->
+
+        <UniformGrid Grid.Row="0"
+                     Columns="3"
+                     Margin="0,0,0,15">
+
+            <Border Style="{StaticResource CardStyle}"
+                    Margin="0,0,10,0">
+
+                <StackPanel>
+
+                    <TextBlock Text="Examens à venir"
+                               Foreground="#606C38"
+                               FontSize="13"/>
+
+                    <TextBlock x:Name="txtExamensAVenir"
+                               Text="0"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Foreground="#800020"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}"
+                    Margin="5,0">
+
+                <StackPanel>
+
+                    <TextBlock Text="Examens notés"
+                               Foreground="#606C38"
+                               FontSize="13"/>
+
+                    <TextBlock x:Name="txtExamensNotes"
+                               Text="0"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Foreground="#800020"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}"
+                    Margin="10,0,0,0">
+
+                <StackPanel>
+
+                    <TextBlock Text="Moyenne générale"
+                               Foreground="#606C38"
+                               FontSize="13"/>
+
+                    <TextBlock x:Name="txtMoyenne"
+                               Text="-- / 20"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Foreground="#800020"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </UniformGrid>
+
+        <!-- FORMULAIRE -->
+
+        <Border Grid.Row="1"
+                Style="{StaticResource CardStyle}"
+                Margin="0,0,0,15">
+
+            <StackPanel>
+
+                <TextBlock Text="Informations de l'examen"
+                           FontSize="19"
+                           FontWeight="SemiBold"
+                           Foreground="#606C38"
+                           Margin="0,0,0,15"/>
+
+                <!-- Matière et type -->
+
+                <Grid Margin="0,0,0,12">
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Matière"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,5"/>
+
+                        <ComboBox x:Name="cmbMatiere"
+                                  DisplayMemberPath="Nom"
+                                  SelectedValuePath="Id"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+
+                        <TextBlock Text="Type d'examen"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,5"/>
+
+                        <ComboBox x:Name="cmbType"/>
+
+                    </StackPanel>
+
+                </Grid>
+
+                <!-- Date, salle et note -->
+
+                <Grid>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Date de l'examen"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,5"/>
+
+                        <DatePicker x:Name="dpDateExamen"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Margin="0,0,15,0">
+
+                        <TextBlock Text="Salle"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,5"/>
+
+                        <TextBox x:Name="txtSalle"/>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+
+                        <TextBlock Text="Note / 20 (facultative)"
+                                   Foreground="#333B29"
+                                   Margin="0,0,0,5"/>
+
+                        <TextBox x:Name="txtNote"/>
+
+                    </StackPanel>
+
+                </Grid>
+
+                <!-- BOUTONS CRUD -->
+
+                <WrapPanel Margin="0,15,0,0">
+
+                    <Button Content="Ajouter"
+                            Click="Ajouter_Click"/>
+
+                    <Button Content="Modifier"
+                            Background="#606C38"
+                            Click="Modifier_Click"/>
+
+                    <Button Content="Supprimer"
+                            Click="Supprimer_Click"/>
+
+                    <Button Content="Vider"
+                            Background="#777D69"
+                            Click="Vider_Click"/>
+
+                </WrapPanel>
+
+            </StackPanel>
+
+        </Border>
+
+        <!-- TITRE DU TABLEAU -->
+
+        <TextBlock Grid.Row="2"
+                   Text="Liste des examens"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   Foreground="#606C38"
+                   Margin="0,0,0,10"/>
+
+        <!-- DATAGRID -->
+
+        <DataGrid Grid.Row="3"
+                  x:Name="dgExamens"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
+                  SelectionChanged="Examen_SelectionChanged"
+                  Background="White"
+                  BorderBrush="#DADDCF"
+                  AlternatingRowBackground="#F5F3EB"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  RowHeight="38"
+                  ColumnHeaderHeight="38">
+
+            <DataGrid.ColumnHeaderStyle>
+
+                <Style TargetType="DataGridColumnHeader">
+
+                    <Setter Property="Background"
+                            Value="#606C38"/>
+
+                    <Setter Property="Foreground"
+                            Value="White"/>
+
+                    <Setter Property="FontWeight"
+                            Value="SemiBold"/>
+
+                    <Setter Property="Padding"
+                            Value="8"/>
+
+                </Style>
+
+            </DataGrid.ColumnHeaderStyle>
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="Matière"
+                                    Binding="{Binding Matiere}"
+                                    Width="2*"/>
+
+                <DataGridTextColumn Header="Type"
+                                    Binding="{Binding Type}"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="Date"
+                                    Binding="{Binding DateExamen, StringFormat=dd/MM/yyyy}"
+                                    Width="100"/>
+
+                <DataGridTextColumn Header="Salle"
+                                    Binding="{Binding Salle}"
+                                    Width="65"/>
+
+                <DataGridTextColumn Header="Note / 20"
+                                    Binding="{Binding Note}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="Statut"
+                                    Binding="{Binding Statut}"
+                                    Width="80"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
+
+    </Grid>
+
+</UserControl>

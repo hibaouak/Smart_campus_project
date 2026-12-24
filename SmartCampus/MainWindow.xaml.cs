@@ -1,0 +1,550 @@
+﻿
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using SmartCampus.Models;
+using SmartCampus.Services;
+using SmartCampus.Views;
+
+namespace SmartCampus
+{
+    public partial class MainWindow : Window
+    {
+        private Button boutonActif;
+
+        private readonly MatieresView matieresView =
+            new MatieresView();
+
+        private EmploiView? emploiView;
+
+        private TachesView? tachesView;
+
+        private ExamensView? examensView;
+
+        private ProfilView? profilView;
+
+        private readonly NotificationsView notificationsView;
+
+        private readonly NotificationService notificationService =
+            new NotificationService();
+
+        private readonly Etudiant etudiant = new Etudiant();
+
+        private readonly DispatcherTimer minuterie =
+            new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMinutes(1)
+            };
+
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            boutonActif = btnDashboard;
+
+            notificationsView =
+                new NotificationsView(notificationService);
+
+            notificationsView.PageDemandee += OuvrirPage;
+
+            notificationsView.LectureModifiee +=
+                ActualiserNotifications;
+
+            // Les rappels dépendent de l'heure :
+            // on les recalcule chaque minute.
+
+            minuterie.Tick += (sender, e) => ActualiserDonnees();
+
+            minuterie.Start();
+
+            Closed += (sender, e) => minuterie.Stop();
+
+            ActualiserDonnees();
+        }
+
+        // DONNEES DES INTERFACES DEJA OUVERTES
+
+        private IEnumerable<Tache> Taches =>
+            tachesView?.Taches ?? Enumerable.Empty<Tache>();
+
+        private IEnumerable<Examen> Examens =>
+            examensView?.Examens ?? Enumerable.Empty<Examen>();
+
+        private IEnumerable<Seance> Seances =>
+            emploiView?.Seances ?? Enumerable.Empty<Seance>();
+
+        // NAVIGATION ENTRE LES INTERFACES
+
+        private void Navigation_Click(
+            object sender, RoutedEventArgs e)
+        {
+            if (sender is Button bouton)
+                OuvrirPage(bouton.Tag?.ToString() ?? "");
+        }
+
+        private void OuvrirPage(string page)
+        {
+            Button? bouton = MenuPanel.Children
+                .OfType<Button>()
+                .FirstOrDefault(b => page.Equals(b.Tag));
+
+            if (bouton == null)
+                return;
+
+            SynchroniserNomsMatieres();
+
+            boutonActif.Background = Brushes.Transparent;
+
+            bouton.Background = new SolidColorBrush(
+                Color.FromRgb(128, 0, 32));
+
+            boutonActif = bouton;
+
+            DashboardPanel.Visibility = Visibility.Collapsed;
+
+            MainContent.Visibility = Visibility.Visible;
+
+            switch (page)
+            {
+                // DASHBOARD
+
+                case "Dashboard":
+
+                    txtTitre.Text = "Tableau de bord";
+
+                    ActualiserDashboard();
+
+                    DashboardPanel.Visibility =
+                        Visibility.Visible;
+
+                    MainContent.Visibility =
+                        Visibility.Collapsed;
+
+                    break;
+
+                // MATIERES
+
+                case "Matieres":
+
+                    txtTitre.Text = "Gestion des matières";
+
+                    txtSousTitre.Text =
+                        "Consultez et gérez vos matières.";
+
+                    MainContent.Content = matieresView;
+
+                    break;
+
+                // EMPLOI DU TEMPS
+
+                case "Emploi":
+
+                    txtTitre.Text = "Emploi du temps";
+
+                    txtSousTitre.Text =
+                        "Organisez vos séances de cours.";
+
+                    if (emploiView == null)
+                    {
+                        emploiView = new EmploiView(
+                            matieresView.Matieres);
+                    }
+
+                    MainContent.Content = emploiView;
+
+                    break;
+
+                // TACHES ET PROJETS
+
+                case "Taches":
+
+                    txtTitre.Text = "Tâches et projets";
+
+                    txtSousTitre.Text =
+                        "Organisez vos devoirs et vos projets.";
+
+                    if (tachesView == null)
+                    {
+                        tachesView = new TachesView(
+                            matieresView.Matieres);
+                    }
+
+                    MainContent.Content = tachesView;
+
+                    break;
+
+                // EXAMENS ET NOTES
+
+                case "Examens":
+
+                    txtTitre.Text = "Examens et notes";
+
+                    txtSousTitre.Text =
+                        "Suivez vos examens et vos résultats.";
+
+                    if (examensView == null)
+                    {
+                        examensView = new ExamensView(
+                            matieresView.Matieres);
+                    }
+
+                    examensView.ActualiserStatistiques();
+
+                    MainContent.Content = examensView;
+
+                    break;
+
+                // NOTIFICATIONS
+
+                case "Notifications":
+
+                    txtTitre.Text = "Notifications";
+
+                    txtSousTitre.Text =
+                        "Consultez vos rappels importants.";
+
+                    MainContent.Content = notificationsView;
+
+                    break;
+
+                // PROFIL
+
+                case "Profil":
+
+                    txtTitre.Text = "Mon profil";
+
+                    txtSousTitre.Text =
+                        "Gérez vos informations personnelles.";
+
+                    if (profilView == null)
+                    {
+                        profilView = new ProfilView(etudiant);
+                    }
+
+                    profilView.AfficherResume(
+                        matieresView.NombreMatieres,
+                        Taches.Count(t => t.Statut == "Terminée"),
+                        Taches.Count(),
+                        examensView?.NombreExamensNotes ?? 0,
+                        FormaterMoyenne());
+
+                    MainContent.Content = profilView;
+
+                    break;
+            }
+
+            ActualiserNotifications();
+        }
+
+        // UNE MATIERE RENOMMEE GARDE LE MEME ID :
+        // ON MET A JOUR SON NOM DANS LES AUTRES INTERFACES
+
+        private void SynchroniserNomsMatieres()
+        {
+            foreach (Matiere matiere in matieresView.Matieres)
+            {
+                foreach (Seance seance in Seances
+                    .Where(s => s.MatiereId == matiere.Id))
+                {
+                    seance.Matiere = matiere.Nom;
+                }
+
+                foreach (Tache tache in Taches
+                    .Where(t => t.MatiereId == matiere.Id))
+                {
+                    tache.Matiere = matiere.Nom;
+                }
+
+                foreach (Examen examen in Examens
+                    .Where(e => e.MatiereId == matiere.Id))
+                {
+                    examen.Matiere = matiere.Nom;
+                }
+            }
+
+            emploiView?.ActualiserListe();
+
+            tachesView?.ActualiserListe();
+        }
+
+        // NOTIFICATIONS
+
+        private void ActualiserNotifications()
+        {
+            List<Notification> notifications =
+                notificationService.Generer(
+                    Taches, Examens, Seances, DateTime.Now);
+
+            notificationsView.Afficher(notifications);
+
+            int nonLues = notifications.Count(n => !n.EstLue);
+
+            txtBadge.Text = nonLues.ToString();
+
+            badgeNotifications.Visibility = nonLues > 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        private void ActualiserDonnees()
+        {
+            if (boutonActif == btnDashboard)
+                ActualiserDashboard();
+
+            ActualiserNotifications();
+        }
+
+        // ACTUALISATION DU TABLEAU DE BORD
+
+        private void ActualiserDashboard()
+        {
+            DateTime maintenant = DateTime.Now;
+
+            txtSousTitre.Text =
+                (etudiant.NomComplet == ""
+                    ? "Bienvenue dans votre espace étudiant"
+                    : "Bonjour, " + etudiant.NomComplet) +
+                " • " +
+                maintenant.ToString(
+                    "dddd d MMMM yyyy",
+                    PlanningService.Francais);
+
+            ActualiserStatistiques();
+
+            ActualiserCours(maintenant);
+
+            ActualiserExamens(maintenant);
+
+            ActualiserTachesPrioritaires(maintenant);
+
+            ActualiserAvancement();
+        }
+
+        // CARTES STATISTIQUES
+
+        private void ActualiserStatistiques()
+        {
+            txtNombreMatieres.Text =
+                matieresView.NombreMatieres.ToString();
+
+            txtDetailMatieres.Text =
+                Seances.Count() + " séance(s) par semaine";
+
+            txtNombreTaches.Text =
+                (tachesView?.NombreTachesEnAttente ?? 0)
+                .ToString();
+
+            int retards = tachesView?.NombreTachesEnRetard ?? 0;
+
+            txtDetailTaches.Text = retards == 0
+                ? "Aucun retard"
+                : "Dont " + retards + " en retard";
+
+            txtNombreExamens.Text =
+                (examensView?.NombreExamensAVenir ?? 0)
+                .ToString();
+
+            DateTime limite = DateTime.Today.AddDays(7);
+
+            txtDetailExamens.Text =
+                ExamensAVenir()
+                    .Count(e => e.DateExamen.Date <= limite) +
+                " dans les 7 jours";
+
+            txtMoyenne.Text = FormaterMoyenne();
+
+            txtDetailMoyenne.Text =
+                (examensView?.NombreExamensNotes ?? 0) +
+                " examen(s) noté(s)";
+        }
+
+        private string FormaterMoyenne()
+        {
+            return examensView?.CalculerMoyenne()?.ToString(
+                "F2", PlanningService.Francais) ?? "--";
+        }
+
+        // COURS A VENIR
+
+        private void ActualiserCours(DateTime maintenant)
+        {
+            var lignes = Seances
+
+                .Select(s => new
+                {
+                    Seance = s,
+
+                    Debut = PlanningService.ProchaineOccurrence(
+                        s, maintenant)
+                })
+
+                .OrderBy(c => c.Debut)
+
+                .Take(4)
+
+                .Select(c => new LigneDashboard
+                {
+                    Titre = c.Seance.Matiere,
+
+                    Detail =
+                        c.Seance.HeureDebut.ToString(@"hh\:mm") +
+                        " - " +
+                        c.Seance.HeureFin.ToString(@"hh\:mm") +
+                        " • Salle " + c.Seance.Salle,
+
+                    Echeance = c.Debut <= maintenant
+                        ? "En cours"
+                        : PlanningService.FormaterJour(
+                            c.Debut, maintenant),
+
+                    EstUrgent = c.Debut.Date == maintenant.Date
+                })
+
+                .ToList();
+
+            AfficherLignes(
+                lstCours, txtCoursVide, lignes,
+                "Aucune séance dans l'emploi du temps.");
+        }
+
+        // PROCHAINS EXAMENS
+
+        private IEnumerable<Examen> ExamensAVenir()
+        {
+            return Examens.Where(e =>
+                !e.Note.HasValue &&
+                e.DateExamen.Date >= DateTime.Today);
+        }
+
+        private void ActualiserExamens(DateTime maintenant)
+        {
+            var lignes = ExamensAVenir()
+
+                .OrderBy(e => e.DateExamen)
+
+                .Take(4)
+
+                .Select(e => new LigneDashboard
+                {
+                    Titre = e.Matiere,
+
+                    Detail = e.Type + " • Salle " + e.Salle,
+
+                    Echeance = PlanningService.FormaterJour(
+                        e.DateExamen, maintenant),
+
+                    EstUrgent =
+                        e.DateExamen.Date <=
+                        maintenant.Date.AddDays(3)
+                })
+
+                .ToList();
+
+            AfficherLignes(
+                lstExamens, txtExamensVide, lignes,
+                "Aucun examen à venir.");
+        }
+
+        // TACHES PRIORITAIRES
+
+        private void ActualiserTachesPrioritaires(
+            DateTime maintenant)
+        {
+            var lignes = Taches
+
+                .Where(t =>
+                    t.Statut != "Terminée" &&
+                    (t.Priorite == "Élevée" || t.EstEnRetard))
+
+                .OrderByDescending(t => t.EstEnRetard)
+
+                .ThenBy(t => t.DateLimite)
+
+                .Take(5)
+
+                .Select(t => new LigneDashboard
+                {
+                    Titre = t.Titre,
+
+                    Detail = t.Matiere + " • " + t.Statut,
+
+                    Echeance = t.EstEnRetard
+                        ? "En retard"
+                        : PlanningService.FormaterJour(
+                            t.DateLimite, maintenant),
+
+                    EstUrgent =
+                        t.DateLimite.Date <=
+                        maintenant.Date.AddDays(1)
+                })
+
+                .ToList();
+
+            AfficherLignes(
+                lstTaches, txtTachesVide, lignes,
+                "Aucune tâche prioritaire.");
+        }
+
+        // AVANCEMENT DES TACHES
+
+        private void ActualiserAvancement()
+        {
+            int total = Taches.Count();
+
+            int terminees =
+                Taches.Count(t => t.Statut == "Terminée");
+
+            int pourcentage =
+                total == 0 ? 0 : terminees * 100 / total;
+
+            barAvancement.Value = pourcentage;
+
+            txtAvancement.Text = total == 0
+                ? "Aucune tâche enregistrée."
+                : terminees + " tâche(s) terminée(s) sur " +
+                  total + " (" + pourcentage + " %)";
+        }
+
+        private static void AfficherLignes(
+            ItemsControl liste,
+            TextBlock messageVide,
+            List<LigneDashboard> lignes,
+            string message)
+        {
+            liste.ItemsSource = lignes;
+
+            messageVide.Text = message;
+
+            messageVide.Visibility = lignes.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        // DECONNEXION
+
+        private void Deconnexion_Click(
+            object sender, RoutedEventArgs e)
+        {
+            MessageBoxResult resultat = MessageBox.Show(
+                "Voulez-vous vraiment vous déconnecter ?",
+                "Déconnexion",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (resultat == MessageBoxResult.Yes)
+            {
+                LoginView login = new LoginView();
+
+                Application.Current.MainWindow = login;
+
+                login.Show();
+
+                this.Close();
+            }
+        }
+    }
+}
